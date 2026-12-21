@@ -34,6 +34,14 @@ allprojects {
     }
 }
 
+allprojects {
+    plugins.withId("com.gorylenko.gradle-git-properties") {
+        extensions.configure<com.gorylenko.GitPropertiesPluginExtension> {
+            failOnNoGitDirectory = false
+        }
+    }
+}
+
 subprojects {
     if (project.hasProperty("includeAnalysis")) {
         project.logger.lifecycle("applying analysis plugins")
@@ -115,6 +123,11 @@ subprojects {
 }
 
 fun versionFromGit(): Pair<String, Boolean> {
+    if (!project.rootDir.resolve(".git").exists()) {
+        logger.lifecycle("No .git directory found, using fallback version.")
+        val sha = System.getenv("RAILWAY_GIT_COMMIT_SHA") ?: "unknown"
+        return "$sha-SNAPSHOT" to false
+    }
     Grgit.open(mapOf("currentDir" to project.rootDir)).use { git ->
         val headTag = git.tag
             .list()
